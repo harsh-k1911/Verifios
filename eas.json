@@ -1,0 +1,15 @@
+{
+  "cli": { "version": ">= 16.0.0", "appVersionSource": "local" },
+  "build": {
+    "development": { "developmentClient": true, "distribution": "internal" },
+    "preview": {
+      "distribution": "internal",
+      "android": { "buildType": "apk" },
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://ydtkhujtibczposdrokm.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_KEY": "PASTE_YOUR_PUBLISHABLE_KEY_HERE"
+      }
+    },
+    "production": { "android": { "buildType": "apk" } }
+  }
+}
