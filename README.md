@@ -19,7 +19,7 @@ Mobile app (Expo + Supabase) that lets a student's **current, out-of-state insti
 - **Audit trail:** every action is written to `request_events` by the database.
 
 ## Setup
-1. **Supabase → SQL Editor:** run `supabase/01_schema.sql`, then `supabase/02_seed.sql`.
+1. **Supabase → SQL Editor:** run `supabase/01_schema.sql`, `supabase/02_seed.sql`, then `supabase/04_grants.sql`.
 2. **Supabase → Authentication → Sign In / Providers → Email:** turn **off** "Confirm email" (demo accounts).
 3. **Supabase → Project Settings → API Keys:** copy the **publishable** key into `.env` and `eas.json` (replace `PASTE_YOUR_PUBLISHABLE_KEY_HERE`).
 4. `npm install` → `npx expo start` → sign up these accounts in the app:
@@ -43,4 +43,15 @@ npm run build:apk   # eas build -p android --profile preview → .apk + QR on ex
 6. Student → new request at *Deccan College* (same year) → INO2 tries to verify → **Duplicate detected**.
 
 ## Stack
-Expo SDK 58 · Expo Router · Supabase (Postgres, Auth, Storage, RLS) · expo-camera · react-native-qrcode-svg
+Expo SDK 58 · React Navigation 7 (static API: native stack + bottom tabs) · Supabase (Postgres, Auth, Storage, RLS) · expo-camera · react-native-qrcode-svg
+
+## Project structure
+```
+index.ts                     entry (registerRootComponent)
+src/App.tsx                  providers + navigation container
+src/navigation/              static navigator: auth group + one group per role, bottom tabs
+src/screens/auth|student|ino|officer|common/
+src/components/              shared UI
+src/lib/                     supabase client, auth context, types, data hooks
+supabase/                    SQL: schema, seed, roles, grants
+```
