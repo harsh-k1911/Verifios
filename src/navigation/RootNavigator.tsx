@@ -10,6 +10,7 @@ import LoginScreen from '../screens/auth/LoginScreen';
 import RegisterScreen from '../screens/auth/RegisterScreen';
 import AdminInfoScreen from '../screens/common/AdminInfoScreen';
 import ProfileScreen from '../screens/common/ProfileScreen';
+import RequestChatScreen from '../screens/common/RequestChatScreen';
 import InboxScreen from '../screens/ino/InboxScreen';
 import InoRequestScreen from '../screens/ino/InoRequestScreen';
 import ScanScreen from '../screens/officer/ScanScreen';
@@ -103,6 +104,8 @@ const RootStack = createNativeStackNavigator({
           options: { title: 'Request Details' },
           linking: 'student/request/:requestId',
         },
+        // Same screen is registered in the Ino group too; only one group is mounted at a time
+        RequestChat: { screen: RequestChatScreen, options: { title: 'Messages' }, linking: 'chat/:requestId' },
       },
     },
     Ino: {
@@ -114,6 +117,7 @@ const RootStack = createNativeStackNavigator({
           options: { title: 'Review Request' },
           linking: 'ino/request/:requestId',
         },
+        RequestChat: { screen: RequestChatScreen, options: { title: 'Messages' }, linking: 'chat/:requestId' },
       },
     },
     Officer: {
