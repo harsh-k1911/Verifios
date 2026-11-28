@@ -1,4 +1,4 @@
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useState } from 'react';
 import { supabase } from './supabase';
 import type { Attestation, DocumentRow, RequestEvent, VerificationRequest } from './types';
