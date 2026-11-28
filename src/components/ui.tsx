@@ -22,7 +22,7 @@ export const C = {
 
 export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
   return (
-    <SafeAreaView style={s.screen} edges={['bottom', 'left', 'right']}>
+    <SafeAreaView style={s.screen} edges={['left', 'right']}>
       {scroll ? (
         <ScrollView contentContainerStyle={s.screenInner} keyboardShouldPersistTaps="handled">
           {children}
@@ -83,6 +83,15 @@ export function Button({
   );
 }
 
+/** Inline text link — a Pressable, so it behaves like a native touch target */
+export function TextLink({ title, onPress, color = C.primary }: { title: string; onPress: () => void; color?: string }) {
+  return (
+    <Pressable onPress={onPress} hitSlop={8} style={({ pressed }) => [pressed && { opacity: 0.6 }]}>
+      <Text style={{ color, fontWeight: '700' }}>{title}</Text>
+    </Pressable>
+  );
+}
+
 export function Field({ label, ...props }: TextInputProps & { label: string }) {
   return (
     <View style={{ marginBottom: 14 }}>
@@ -123,7 +132,7 @@ export function StatusBadge({ status }: { status: RequestStatus | 'active' | 're
 
 export function Loading() {
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40 }}>
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, backgroundColor: C.bg }}>
       <ActivityIndicator color={C.primary} size="large" />
     </View>
   );

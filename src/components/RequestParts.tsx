@@ -4,7 +4,7 @@ import QRCode from 'react-native-qrcode-svg';
 import { docLabel, DOC_TYPES, openDocument, pickAndUpload, type DocType } from '../lib/documents';
 import { friendlyError } from '../lib/supabase';
 import { fmtDate, QR_PREFIX, type Attestation, type DocumentRow, type VerificationRequest } from '../lib/types';
-import { Button, C, Card, Chips, H2, Muted, Row, StatusBadge } from './ui';
+import { Button, C, Card, Chips, H2, Muted, Row, StatusBadge, TextLink } from './ui';
 
 export function RequestSummary({ r, showStudent }: { r: VerificationRequest; showStudent?: boolean }) {
   return (
@@ -38,16 +38,19 @@ export function DocumentsCard({
 }: { requestId: string; docs: DocumentRow[]; canUpload: boolean; onChanged: () => void }) {
   const [type, setType] = useState<DocType>('bonafide');
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<number | null>(null);
 
   async function upload() {
     try {
       setBusy(true);
-      const r = await pickAndUpload(requestId, type);
+      setProgress(null);
+      const r = await pickAndUpload(requestId, type, setProgress);
       if (r === 'ok') onChanged();
     } catch (e) {
       Alert.alert('Upload failed', friendlyError(e));
     } finally {
       setBusy(false);
+      setProgress(null);
     }
   }
 
@@ -61,18 +64,17 @@ export function DocumentsCard({
             <Text style={{ fontWeight: '600', color: C.text }}>{docLabel(d.doc_type)}</Text>
             <Muted>{fmtDate(d.uploaded_at)}</Muted>
           </View>
-          <Text
-            style={{ color: C.primary, fontWeight: '700' }}
+          <TextLink
+            title="View"
             onPress={() => openDocument(d.storage_path).catch((e) => Alert.alert('Error', friendlyError(e)))}
-          >
-            View
-          </Text>
+          />
         </View>
       ))}
       {canUpload ? (
         <View style={{ marginTop: 12 }}>
           <Chips options={DOC_TYPES.map((d) => ({ value: d.value, label: d.label }))} value={type} onChange={setType} />
           <Button title="Upload PDF / image (max 5 MB)" variant="outline" onPress={upload} loading={busy} />
+          {progress !== null ? <Muted style={{ marginTop: 6 }}>Uploading… {Math.round(progress * 100)}%</Muted> : null}
         </View>
       ) : null}
     </Card>
