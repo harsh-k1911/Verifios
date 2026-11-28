@@ -130,6 +130,21 @@ export function StatusBadge({ status }: { status: RequestStatus | 'active' | 're
   );
 }
 
+/** Shows whether the screen is receiving live pushes or falling back to polling */
+export function LiveBadge({ status }: { status: 'connecting' | 'live' | 'polling' }) {
+  const map = {
+    connecting: { color: C.muted, label: 'Connecting…' },
+    live: { color: C.success, label: 'Live' },
+    polling: { color: C.warning, label: 'Offline from live updates · refreshing every 10s' },
+  }[status];
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: map.color }} />
+      <Text style={{ fontSize: 12, color: map.color, fontWeight: '600' }}>{map.label}</Text>
+    </View>
+  );
+}
+
 export function Loading() {
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, backgroundColor: C.bg }}>
