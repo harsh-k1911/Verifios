@@ -19,7 +19,7 @@ Mobile app (Expo + Supabase) that lets a student's **current, out-of-state insti
 - **Audit trail:** every action is written to `request_events` by the database.
 
 ## Setup
-1. **Supabase → SQL Editor:** run `supabase/01_schema.sql`, `supabase/02_seed.sql`, then `supabase/04_grants.sql`.
+1. **Supabase → SQL Editor:** run `supabase/01_schema.sql`, `supabase/02_seed.sql`, then `supabase/04_grants.sql`, then `supabase/05_messages_realtime.sql`.
 2. **Supabase → Authentication → Sign In / Providers → Email:** turn **off** "Confirm email" (demo accounts).
 3. **Supabase → Project Settings → API Keys:** copy the **publishable** key into `.env` and `eas.json` (replace `PASTE_YOUR_PUBLISHABLE_KEY_HERE`).
 4. `npm install` → `npx expo start` → sign up these accounts in the app:
@@ -55,3 +55,8 @@ src/components/              shared UI
 src/lib/                     supabase client, auth context, types, data hooks
 supabase/                    SQL: schema, seed, roles, grants
 ```
+
+## Live updates: push vs pull
+- **Push (primary):** Supabase Realtime (WebSocket). New messages, status changes, uploads and certificate revocations are pushed to open screens instantly. Row Level Security applies, so users only receive rows they're allowed to see.
+- **Pull (fallback):** if the socket isn't connected, screens poll every 10–15 s, and every screen re-fetches when the app returns to the foreground. The badge on each screen shows which mode is active (`Live` / `refreshing every 10s`).
+- **Message lifecycle:** each message shows `Sending… → Sent ✓` or `Failed · Tap to retry`. Every message carries a `client_id` generated on the phone; the database rejects a second copy, so retrying can never create duplicates.
