@@ -1,9 +1,9 @@
-import type { StaticScreenProps } from '@react-navigation/native';
+import { useNavigation, type StaticScreenProps } from '@react-navigation/native';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { AttestationCard, DocumentsCard, RequestSummary } from '../../components/RequestParts';
 import { Timeline } from '../../components/Timeline';
-import { Button, Card, Chips, ErrorText, Field, H2, Loading, Muted, Screen } from '../../components/ui';
+import { Button, Card, Chips, ErrorText, Field, H2, LiveBadge, Loading, Muted, Screen } from '../../components/ui';
 import { friendlyError, supabase } from '../../lib/supabase';
 import { useRequestDetail } from '../../lib/useRequestDetail';
 
@@ -13,7 +13,8 @@ type Props = StaticScreenProps<{ requestId: string }>;
 
 export default function InoRequestScreen({ route }: Props) {
   const id = route.params.requestId;
-  const { request, docs, attestation, events, loading, error, reload } = useRequestDetail(id);
+  const navigation = useNavigation();
+  const { request, docs, attestation, events, loading, error, reload, live } = useRequestDetail(id);
   const [panel, setPanel] = useState<Panel>('none');
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState('');
@@ -74,7 +75,15 @@ export default function InoRequestScreen({ route }: Props) {
 
   return (
     <Screen>
+      <LiveBadge status={live} />
+      <View style={{ height: 8 }} />
       <RequestSummary r={request} showStudent />
+      <Button
+        title="💬  Message student"
+        variant="outline"
+        onPress={() => navigation.navigate('RequestChat', { requestId: id })}
+        style={{ marginTop: 12 }}
+      />
       <DocumentsCard requestId={id} docs={docs} canUpload={false} onChanged={reload} />
       {attestation ? <AttestationCard a={attestation} /> : null}
 

@@ -1,5 +1,6 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useState } from 'react';
+import { useLive } from './realtime';
 import { supabase } from './supabase';
 import type { Attestation, DocumentRow, RequestEvent, VerificationRequest } from './types';
 
@@ -35,5 +36,18 @@ export function useRequestDetail(id: string) {
 
   useFocusEffect(useCallback(() => { reload(); }, [reload]));
 
-  return { request, docs, attestation, events, loading, error, reload };
+  // Live: status change, new document, certificate issued/revoked → refresh this screen
+  const live = useLive(
+    `request-${id}`,
+    [
+      { table: 'verification_requests', event: 'UPDATE', filter: `id=eq.${id}` },
+      { table: 'documents', event: 'INSERT', filter: `request_id=eq.${id}` },
+      { table: 'attestations', event: '*', filter: `request_id=eq.${id}` },
+    ],
+    () => reload(),
+    reload,
+    15_000,
+  );
+
+  return { request, docs, attestation, events, loading, error, reload, live };
 }
