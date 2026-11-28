@@ -1,8 +1,9 @@
 import { useFocusEffect, useNavigation, useScrollToTop } from '@react-navigation/native';
 import { useCallback, useRef, useState } from 'react';
 import { FlatList, RefreshControl, Text, View } from 'react-native';
-import { C, Card, Chips, ErrorText, H1, Muted, StatusBadge } from '../../components/ui';
+import { C, Card, Chips, ErrorText, H1, LiveBadge, Muted, StatusBadge } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
+import { useLive } from '../../lib/realtime';
 import { supabase } from '../../lib/supabase';
 import { fmtDate, type RequestStatus, type VerificationRequest } from '../../lib/types';
 
@@ -40,6 +41,8 @@ export default function InboxScreen() {
   }, [filter]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
+  // Live: any change to a request this user can see (RLS-filtered) refreshes the list
+  const live = useLive('ino-inbox', [{ table: 'verification_requests', event: '*' }], () => load(), load, 15_000);
 
   return (
     <>
@@ -52,7 +55,8 @@ export default function InboxScreen() {
         ListHeaderComponent={
           <View style={{ marginBottom: 8 }}>
             <H1>{institutionName ?? 'Your institution'}</H1>
-            <Muted style={{ marginBottom: 12 }}>Institute Nodal Officer</Muted>
+            <Muted>Institute Nodal Officer</Muted>
+            <View style={{ marginTop: 6, marginBottom: 12 }}><LiveBadge status={live} /></View>
             <Chips
               options={[
                 { value: 'open', label: 'Open' },

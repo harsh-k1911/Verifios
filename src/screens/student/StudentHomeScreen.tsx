@@ -1,8 +1,9 @@
 import { useFocusEffect, useNavigation, useScrollToTop } from '@react-navigation/native';
 import { useCallback, useRef, useState } from 'react';
 import { FlatList, RefreshControl, Text, View } from 'react-native';
-import { Button, C, Card, ErrorText, H1, Muted, StatusBadge } from '../../components/ui';
+import { Button, C, Card, ErrorText, H1, LiveBadge, Muted, StatusBadge } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
+import { useLive } from '../../lib/realtime';
 import { supabase } from '../../lib/supabase';
 import { fmtDate, type VerificationRequest } from '../../lib/types';
 
@@ -28,6 +29,8 @@ export default function StudentHomeScreen() {
   }, []);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
+  // Live: any change to a request this user can see (RLS-filtered) refreshes the list
+  const live = useLive('student-list', [{ table: 'verification_requests', event: '*' }], () => load(), load, 15_000);
 
   const counts = {
     open: items.filter((i) => ['pending', 'under_review', 'more_info_required'].includes(i.status)).length,
@@ -46,6 +49,7 @@ export default function StudentHomeScreen() {
           <View style={{ marginBottom: 12 }}>
             <H1>Hi, {profile?.full_name?.split(' ')[0] || 'Student'}</H1>
             <Muted>Get your current college to verify your enrollment for your home-state scholarship.</Muted>
+            <View style={{ marginTop: 8 }}><LiveBadge status={live} /></View>
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
               <Card style={{ flex: 1 }}>
                 <Text style={{ fontSize: 22, fontWeight: '800', color: C.warning }}>{counts.open}</Text>
