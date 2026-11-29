@@ -1,13 +1,13 @@
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { useCallback, useRef, useState } from 'react';
-import { View } from 'react-native';
-import { Button, C, Card, ErrorText, Field, H1, Muted, Screen } from '../../components/ui';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState, Linking, View } from 'react-native';
+import { Button, C, Card, ErrorText, Field, H1, H2, Muted, Screen } from '../../components/ui';
 import { parseQr } from '../../lib/types';
 
 export default function ScanScreen() {
   const navigation = useNavigation();
-  const [permission, requestPermission] = useCameraPermissions();
+  const [permission, requestPermission, getPermission] = useCameraPermissions();
   const [scanning, setScanning] = useState(false);
   const [manual, setManual] = useState('');
   const [error, setError] = useState('');
@@ -15,6 +15,18 @@ export default function ScanScreen() {
 
   // stop the camera whenever we leave this screen
   useFocusEffect(useCallback(() => () => { setScanning(false); }, []));
+
+  // Permission may be revoked in Settings while the app is in the background → re-check on return
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', async (st) => {
+      if (st !== 'active') return;
+      const p = await getPermission();
+      if (!p.granted) setScanning(false);
+    });
+    return () => sub.remove();
+  }, [getPermission]);
+
+  const blocked = !!permission && !permission.granted && !permission.canAskAgain;
 
   function go(raw: string) {
     const id = parseQr(raw);
@@ -44,14 +56,30 @@ export default function ScanScreen() {
         </View>
       ) : null}
 
+      {blocked ? (
+        <Card style={{ borderColor: C.danger, marginBottom: 8 }}>
+          <H2>Camera is blocked</H2>
+          <Muted>Camera access was turned off for Veridex. Allow it in Settings to scan, or enter the certificate ID below.</Muted>
+          <Button title="Open Settings" onPress={() => Linking.openSettings()} />
+        </Card>
+      ) : null}
+
       {!scanning ? (
         <Button
           title="Scan QR code"
+          disabled={blocked}
           onPress={async () => {
             if (!permission?.granted) {
               const p = await requestPermission();
-              if (!p.granted) return setError('Camera permission is needed to scan.');
+              if (!p.granted) {
+                return setError(
+                  p.canAskAgain
+                    ? 'Camera permission is needed to scan. Tap Scan again to allow it, or enter the ID below.'
+                    : 'Camera is blocked for Veridex — use Open Settings above, or enter the ID below.',
+                );
+              }
             }
+            setError('');
             setScanning(true);
           }}
         />
