@@ -11,7 +11,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#1D3B8B",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -19,7 +19,8 @@
       "predictiveBackGestureEnabled": false,
       "package": "com.veridex.app",
       "permissions": [
-        "android.permission.CAMERA"
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
       ]
     },
     "web": {
@@ -47,8 +48,21 @@
         {
           "color": "#1D3B8B"
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Veridex uses the camera to scan QR codes and photograph your documents.",
+          "photosPermission": "Veridex lets you pick document photos from your gallery."
+        }
       ]
     ],
-    "scheme": "veridex"
+    "scheme": "veridex",
+    "extra": {
+      "eas": {
+        "projectId": "b9622ee6-a080-4a93-bf34-fcaaf15a3fbf"
+      }
+    },
+    "owner": "harsh-k1911"
   }
 }
