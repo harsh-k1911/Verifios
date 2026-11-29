@@ -41,7 +41,13 @@
           }
         }
       ],
-      "expo-font"
+      "expo-font",
+      [
+        "expo-notifications",
+        {
+          "color": "#1D3B8B"
+        }
+      ]
     ],
     "scheme": "veridex"
   }
