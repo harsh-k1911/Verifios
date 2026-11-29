@@ -68,3 +68,11 @@ supabase/                    SQL: schema, seed, roles, grants
 - **No redundant alerts:** nothing is shown if you're already viewing that request/thread, and each event alerts once.
 - **Failures:** offline banner; screens re-sync on reconnect; failed messages are saved on the phone (outbox, AsyncStorage + JSON), survive restarts, and retry automatically when the network returns.
 - **Known limit:** these are local notifications — they fire while the app is open or recently backgrounded. Alerts when the app is fully closed would need remote push (Firebase Cloud Messaging).
+
+## Device features, persistence & native behaviour
+- **Documents:** take a photo (camera), pick from the gallery, or choose a PDF → **preview** (image thumbnail / PDF card, size, "on your phone, not uploaded yet") → Upload or Discard. A failed upload keeps the preview with **Retry upload**.
+- **Local vs persisted reference:** the picked file's `uri` is a temporary local reference and is never stored. After upload, the database stores only the storage path; files are opened through short-lived signed URLs.
+- **Camera permission (documents + QR scanner):** requested only when the camera is needed, with a reason. Denied → explanation and alternatives (gallery / PDF / type the certificate ID). Blocked or revoked in Settings → **Open Settings** button. Re-checked when the app returns to the foreground.
+- **AsyncStorage (JSON.stringify / JSON.parse):** new-request form draft (restored after restart, cleared on submit), unsent chat messages (outbox), notification prompt state, and the last open screen.
+- **Reopens on the same screen** after the app is minimised or closed (navigation state persisted per user and role).
+- **Error states:** every data screen has a loading state and an error message with **Retry**. A failed certificate check shows "Couldn't check" — never a false "Not found".
