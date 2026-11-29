@@ -1,14 +1,16 @@
 import { useHeaderHeight } from '@react-navigation/elements';
 import { useFocusEffect, type StaticScreenProps } from '@react-navigation/native';
 import * as Crypto from 'expo-crypto';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, C, LiveBadge, Muted, StatusBadge } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
+import { onReconnect } from '../../lib/network';
 import { useLive } from '../../lib/realtime';
+import { getJSON, KEYS, removeKey, setJSON } from '../../lib/storage';
 import { friendlyError, supabase } from '../../lib/supabase';
 import type { RequestStatus } from '../../lib/types';
 
@@ -97,9 +99,20 @@ export default function RequestChatScreen({ route }: Props) {
 
   useFocusEffect(
     useCallback(() => {
+      // Restore messages that never reached the server (saved on this phone) — shown as Failed
+      getJSON<ChatMessage[]>(KEYS.outbox(requestId), []).then((saved) => {
+        if (saved.length) setMessages((cur) => mergeMessages(cur, saved.map((m) => ({ ...m, state: 'failed' as const }))));
+      });
       fetchMessages();
-    }, [fetchMessages]),
+    }, [fetchMessages, requestId]),
   );
+
+  // Persist the outbox (anything not yet Sent) so it survives an app restart
+  useEffect(() => {
+    const unsent = messages.filter((m) => m.state !== 'sent');
+    if (unsent.length) setJSON(KEYS.outbox(requestId), unsent);
+    else removeKey(KEYS.outbox(requestId));
+  }, [messages, requestId]);
 
   // ---- PUSH: new messages arrive over the realtime socket
   const live = useLive(
@@ -139,6 +152,19 @@ export default function RequestChatScreen({ route }: Props) {
       }
     },
     [requestId],
+  );
+
+  // Failure handling: when the network comes back, retry every failed message automatically
+  const latest = useRef(messages);
+  useEffect(() => {
+    latest.current = messages;
+  });
+  useEffect(
+    () =>
+      onReconnect(() => {
+        latest.current.filter((m) => m.state === 'failed').forEach((m) => deliver(m));
+      }),
+    [deliver],
   );
 
   function onSend() {
