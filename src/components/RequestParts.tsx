@@ -1,7 +1,10 @@
 import { useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Alert, Image, Linking, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
-import { docLabel, DOC_TYPES, openDocument, pickAndUpload, type DocType } from '../lib/documents';
+import {
+  docLabel, DOC_TYPES, ensureCameraPermission, formatBytes, openDocument, pickFromGallery, pickPdf, takePhoto,
+  uploadLocalFile, type DocType, type LocalFile,
+} from '../lib/documents';
 import { friendlyError } from '../lib/supabase';
 import { fmtDate, QR_PREFIX, type Attestation, type DocumentRow, type VerificationRequest } from '../lib/types';
 import { Button, C, Card, Chips, H2, Muted, Row, StatusBadge, TextLink } from './ui';
@@ -37,17 +40,48 @@ export function DocumentsCard({
   requestId, docs, canUpload, onChanged,
 }: { requestId: string; docs: DocumentRow[]; canUpload: boolean; onChanged: () => void }) {
   const [type, setType] = useState<DocType>('bonafide');
+  const [pending, setPending] = useState<LocalFile | null>(null); // picked, previewed, NOT uploaded
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
+  const [uploadError, setUploadError] = useState('');
 
-  async function upload() {
+  async function choose(source: 'camera' | 'gallery' | 'files') {
     try {
-      setBusy(true);
-      setProgress(null);
-      const r = await pickAndUpload(requestId, type, setProgress);
-      if (r === 'ok') onChanged();
+      if (source === 'camera') {
+        const perm = await ensureCameraPermission();
+        if (perm === 'denied') {
+          return Alert.alert('Camera access needed', 'Veridex needs the camera to photograph your document. You can also choose a photo or PDF instead.');
+        }
+        if (perm === 'blocked') {
+          return Alert.alert(
+            'Camera is blocked',
+            'Camera access was turned off for Veridex. Allow it in Settings, or choose a photo or PDF instead.',
+            [{ text: 'Cancel', style: 'cancel' }, { text: 'Open Settings', onPress: () => Linking.openSettings() }],
+          );
+        }
+      }
+      const file = source === 'camera' ? await takePhoto() : source === 'gallery' ? await pickFromGallery() : await pickPdf();
+      if (file) {
+        setUploadError('');
+        setPending(file); // → preview step, nothing is uploaded yet
+      }
     } catch (e) {
-      Alert.alert('Upload failed', friendlyError(e));
+      Alert.alert('Could not open', friendlyError(e));
+    }
+  }
+
+  async function confirmUpload() {
+    if (!pending) return;
+    setBusy(true);
+    setUploadError('');
+    setProgress(0);
+    try {
+      await uploadLocalFile(requestId, type, pending, setProgress);
+      setPending(null);
+      onChanged();
+    } catch (e) {
+      if (__DEV__) console.warn('[upload] failed', pending.source, pending.mimeType, pending.uri, friendlyError(e));
+      setUploadError(friendlyError(e)); // keep the preview so the user can retry
     } finally {
       setBusy(false);
       setProgress(null);
@@ -62,7 +96,7 @@ export function DocumentsCard({
         <View key={d.id} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.border }}>
           <View style={{ flex: 1 }}>
             <Text style={{ fontWeight: '600', color: C.text }}>{docLabel(d.doc_type)}</Text>
-            <Muted>{fmtDate(d.uploaded_at)}</Muted>
+            <Muted>Uploaded · stored securely · {fmtDate(d.uploaded_at)}</Muted>
           </View>
           <TextLink
             title="View"
@@ -70,11 +104,39 @@ export function DocumentsCard({
           />
         </View>
       ))}
-      {canUpload ? (
+
+      {canUpload && !pending ? (
         <View style={{ marginTop: 12 }}>
+          <Muted style={{ marginBottom: 6 }}>Document type</Muted>
           <Chips options={DOC_TYPES.map((d) => ({ value: d.value, label: d.label }))} value={type} onChange={setType} />
-          <Button title="Upload PDF / image (max 5 MB)" variant="outline" onPress={upload} loading={busy} />
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Button title="Camera" variant="outline" onPress={() => choose('camera')} style={{ flex: 1 }} />
+            <Button title="Gallery" variant="outline" onPress={() => choose('gallery')} style={{ flex: 1 }} />
+            <Button title="PDF" variant="outline" onPress={() => choose('files')} style={{ flex: 1 }} />
+          </View>
+          <Muted style={{ marginTop: 6 }}>Max 5 MB. You’ll see a preview before anything is uploaded.</Muted>
+        </View>
+      ) : null}
+
+      {/* ---------- Preview step: local file, not uploaded yet ---------- */}
+      {pending ? (
+        <View style={{ marginTop: 12, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: C.warning, backgroundColor: '#FFFAF0' }}>
+          <Text style={{ fontWeight: '700', color: C.warning, marginBottom: 8 }}>PREVIEW · on your phone, not uploaded yet</Text>
+          {pending.kind === 'image' ? (
+            <Image source={{ uri: pending.uri }} style={{ width: '100%', height: 220, borderRadius: 8, backgroundColor: '#eee' }} resizeMode="contain" />
+          ) : (
+            <View style={{ height: 90, borderRadius: 8, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ fontSize: 28, fontWeight: '800', color: C.danger }}>PDF</Text>
+            </View>
+          )}
+          <Text style={{ marginTop: 8, fontWeight: '600', color: C.text }} numberOfLines={1}>{pending.name}</Text>
+          <Muted>{docLabel(type)} · {formatBytes(pending.size)} · from {pending.source}</Muted>
           {progress !== null ? <Muted style={{ marginTop: 6 }}>Uploading… {Math.round(progress * 100)}%</Muted> : null}
+          {uploadError ? <Text style={{ color: C.danger, marginTop: 6 }}>Upload failed: {uploadError}</Text> : null}
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Button title={uploadError ? 'Retry upload' : 'Upload'} onPress={confirmUpload} loading={busy} style={{ flex: 1 }} />
+            <Button title="Discard" variant="outline" onPress={() => { setPending(null); setUploadError(''); }} disabled={busy} style={{ flex: 1 }} />
+          </View>
         </View>
       ) : null}
     </Card>
