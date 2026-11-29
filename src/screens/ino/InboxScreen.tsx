@@ -1,6 +1,7 @@
 import { useFocusEffect, useNavigation, useScrollToTop } from '@react-navigation/native';
 import { useCallback, useRef, useState } from 'react';
 import { FlatList, RefreshControl, Text, View } from 'react-native';
+import { NotificationPrompt } from '../../components/NotificationPrompt';
 import { C, Card, Chips, ErrorText, H1, LiveBadge, Muted, StatusBadge } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { useLive } from '../../lib/realtime';
@@ -57,6 +58,9 @@ export default function InboxScreen() {
             <H1>{institutionName ?? 'Your institution'}</H1>
             <Muted>Institute Nodal Officer</Muted>
             <View style={{ marginTop: 6, marginBottom: 12 }}><LiveBadge status={live} /></View>
+            <View style={{ marginBottom: 12 }}>
+              <NotificationPrompt reason="Get an alert when a student submits a request, resubmits, or sends you a message." />
+            </View>
             <Chips
               options={[
                 { value: 'open', label: 'Open' },

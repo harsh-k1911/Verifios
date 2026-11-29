@@ -1,6 +1,7 @@
 import { useFocusEffect, useNavigation, useScrollToTop } from '@react-navigation/native';
 import { useCallback, useRef, useState } from 'react';
 import { FlatList, RefreshControl, Text, View } from 'react-native';
+import { NotificationPrompt } from '../../components/NotificationPrompt';
 import { Button, C, Card, ErrorText, H1, LiveBadge, Muted, StatusBadge } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { useLive } from '../../lib/realtime';
@@ -50,6 +51,7 @@ export default function StudentHomeScreen() {
             <H1>Hi, {profile?.full_name?.split(' ')[0] || 'Student'}</H1>
             <Muted>Get your current college to verify your enrollment for your home-state scholarship.</Muted>
             <View style={{ marginTop: 8 }}><LiveBadge status={live} /></View>
+            <NotificationPrompt reason="Get an alert when your college replies, asks for more information, or verifies your enrollment." />
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
               <Card style={{ flex: 1 }}>
                 <Text style={{ fontSize: 22, fontWeight: '800', color: C.warning }}>{counts.open}</Text>
