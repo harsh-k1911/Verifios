@@ -60,3 +60,11 @@ supabase/                    SQL: schema, seed, roles, grants
 - **Push (primary):** Supabase Realtime (WebSocket). New messages, status changes, uploads and certificate revocations are pushed to open screens instantly. Row Level Security applies, so users only receive rows they're allowed to see.
 - **Pull (fallback):** if the socket isn't connected, screens poll every 10–15 s, and every screen re-fetches when the app returns to the foreground. The badge on each screen shows which mode is active (`Live` / `refreshing every 10s`).
 - **Message lifecycle:** each message shows `Sending… → Sent ✓` or `Failed · Tap to retry`. Every message carries a `client_id` generated on the phone; the database rejects a second copy, so retrying can never create duplicates.
+
+## Notifications & failure handling
+- **Permission:** asked on the dashboard with a reason (not on launch). Granted → alerts; denied → asked again later; blocked/revoked in Settings → "Open Settings" button. Re-checked whenever the app returns to the foreground.
+- **Local notifications** for: new message, status change (incl. the INO's remark), new request (INO), resubmission (INO), certificate revoked. Events come from the realtime socket.
+- **Tap → exact screen:** a notification opens that request's details or message thread, including when the app was closed and opened from the notification.
+- **No redundant alerts:** nothing is shown if you're already viewing that request/thread, and each event alerts once.
+- **Failures:** offline banner; screens re-sync on reconnect; failed messages are saved on the phone (outbox, AsyncStorage + JSON), survive restarts, and retry automatically when the network returns.
+- **Known limit:** these are local notifications — they fire while the app is open or recently backgrounded. Alerts when the app is fully closed would need remote push (Firebase Cloud Messaging).
