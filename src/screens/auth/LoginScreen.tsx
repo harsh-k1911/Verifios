@@ -1,6 +1,6 @@
 import { useNavigation } from '@react-navigation/native';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
 import { Button, C, ErrorText, Field, Muted, Screen, TextLink } from '../../components/ui';
 import { friendlyError, supabase } from '../../lib/supabase';
 
@@ -23,7 +23,12 @@ export default function LoginScreen() {
 
   return (
     <Screen>
-      <View style={{ paddingTop: 72, marginBottom: 32 }}>
+      <View style={{ paddingTop: 64, marginBottom: 32 }}>
+        <Image
+          source={require('../../../assets/logo.png')}
+          style={{ width: 72, height: 72, marginBottom: 16 }}
+          accessibilityLabel="Veridex logo"
+        />
         <Text style={{ fontSize: 34, fontWeight: '800', color: C.primary }}>Veridex</Text>
         <Text style={{ fontSize: 15, color: C.muted, marginTop: 4 }}>
           Inter-State Scholarship Verification
