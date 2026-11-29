@@ -1,6 +1,7 @@
 import type { RealtimeChannel, RealtimePostgresChangesPayload } from '@supabase/supabase-js';
 import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
+import { onReconnect } from './network';
 import { supabase } from './supabase';
 
 /*
@@ -12,7 +13,8 @@ import { supabase } from './supabase';
  *   are allowed to see.
  * PULL (fallback): sockets drop (bad network, app in background, server restart).
  *   While the channel is not connected we poll every `pollMs`, and we always re-fetch
- *   when the app returns to the foreground — so the screen can never stay stale.
+ *   when the app returns to the foreground or the network reconnects — so the screen
+ *   can never stay stale.
  */
 
 export type LiveStatus = 'connecting' | 'live' | 'polling';
@@ -75,12 +77,16 @@ export function useLive(
     return () => clearInterval(t);
   }, [status, pollMs]);
 
-  // PULL: re-sync whenever the app comes back to the foreground
+  // PULL: re-sync whenever the app comes back to the foreground or the network comes back
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'active') pollRef.current();
     });
-    return () => sub.remove();
+    const off = onReconnect(() => pollRef.current());
+    return () => {
+      sub.remove();
+      off();
+    };
   }, []);
 
   return status;
