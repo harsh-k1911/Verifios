@@ -1,8 +1,8 @@
 import type { StaticScreenProps } from '@react-navigation/native';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
-import { C, Card, ErrorText, Loading, Muted, Row, Screen } from '../../components/ui';
-import { supabase } from '../../lib/supabase';
+import { Button, C, Card, ErrorText, Loading, Muted, Row, Screen } from '../../components/ui';
+import { friendlyError, supabase } from '../../lib/supabase';
 import { fmtDate, type VerifyResult } from '../../lib/types';
 
 type Props = StaticScreenProps<{ attestationId: string }>;
@@ -13,14 +13,41 @@ export default function VerifyResultScreen({ route }: Props) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    (async () => {
-      const { data, error: e } = await supabase.rpc('verify_attestation', { p_attestation_id: id });
-      setLoading(false);
-      if (e) return setError(e.message);
-      setRes(((data as VerifyResult[]) ?? [])[0] ?? null);
-    })();
+  const check = useCallback(async () => {
+    const { data, error: e } = await supabase.rpc('verify_attestation', { p_attestation_id: id });
+    setLoading(false);
+    if (e) return setError(friendlyError(e));
+    setError('');
+    setRes(((data as VerifyResult[]) ?? [])[0] ?? null);
   }, [id]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    check();
+  }, [check]);
+
+  // A network failure must never be shown as "NOT FOUND" — that would wrongly reject a valid certificate
+  if (!loading && error) {
+    return (
+      <Screen>
+        <View style={{ backgroundColor: C.warning, borderRadius: 16, padding: 24, alignItems: 'center', marginBottom: 16 }}>
+          <Text style={{ color: '#fff', fontSize: 26, fontWeight: '900' }}>COULDN’T CHECK</Text>
+          <Text style={{ color: '#fff', marginTop: 6, textAlign: 'center' }}>
+            The certificate could not be checked right now. This is not a verification result.
+          </Text>
+        </View>
+        <ErrorText>{error}</ErrorText>
+        <Button
+          title="Try again"
+          onPress={() => {
+            setLoading(true);
+            setError('');
+            check();
+          }}
+        />
+      </Screen>
+    );
+  }
 
   if (loading) return <Loading />;
 
