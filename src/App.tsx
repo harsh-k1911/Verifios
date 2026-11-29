@@ -3,6 +3,8 @@ import * as Linking from 'expo-linking';
 import { StatusBar } from 'expo-status-bar';
 import { Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { NotificationsBridge } from './components/NotificationsBridge';
+import { OfflineBanner } from './components/OfflineBanner';
 import { Button, C, Loading } from './components/ui';
 import { AuthProvider, useAuth } from './lib/auth';
 import { navigationRef } from './navigation/navigationRef';
@@ -40,7 +42,13 @@ function Root() {
   if (session && !profile) return <Loading />;
 
   // 4) Navigator picks the screen group from login state + role
-  return <Navigation ref={navigationRef} theme={theme} linking={linking} />;
+  return (
+    <View style={{ flex: 1 }}>
+      <Navigation ref={navigationRef} theme={theme} linking={linking} />
+      {session ? <NotificationsBridge /> : null}
+      <OfflineBanner />
+    </View>
+  );
 }
 
 export default function App() {
