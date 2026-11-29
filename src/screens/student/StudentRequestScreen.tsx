@@ -17,7 +17,13 @@ export default function StudentRequestScreen({ route }: Props) {
   const [busy, setBusy] = useState(false);
 
   if (loading && !request) return <Loading />;
-  if (!request) return <Screen><ErrorText>{error || 'Not found'}</ErrorText></Screen>;
+  if (!request)
+    return (
+      <Screen>
+        <ErrorText>{error ? `Couldn’t load this request: ${error}` : 'Request not found.'}</ErrorText>
+        <Button title="Retry" variant="outline" onPress={reload} />
+      </Screen>
+    );
 
   const canUpload = ['pending', 'under_review', 'more_info_required'].includes(request.status);
 

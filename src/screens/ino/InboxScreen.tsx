@@ -2,7 +2,7 @@ import { useFocusEffect, useNavigation, useScrollToTop } from '@react-navigation
 import { useCallback, useRef, useState } from 'react';
 import { FlatList, RefreshControl, Text, View } from 'react-native';
 import { NotificationPrompt } from '../../components/NotificationPrompt';
-import { C, Card, Chips, ErrorText, H1, LiveBadge, Muted, StatusBadge } from '../../components/ui';
+import { Button, C, Card, Chips, ErrorText, H1, LiveBadge, Muted, StatusBadge } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { useLive } from '../../lib/realtime';
 import { supabase } from '../../lib/supabase';
@@ -71,7 +71,12 @@ export default function InboxScreen() {
               value={filter}
               onChange={setFilter}
             />
-            <ErrorText>{error}</ErrorText>
+            {error ? (
+              <View>
+                <ErrorText>Couldn’t load requests: {error}</ErrorText>
+                <Button title="Retry" variant="outline" onPress={load} />
+              </View>
+            ) : null}
           </View>
         }
         ListEmptyComponent={loading ? undefined : <Muted>Nothing here.</Muted>}

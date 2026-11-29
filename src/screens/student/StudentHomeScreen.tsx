@@ -63,7 +63,12 @@ export default function StudentHomeScreen() {
               </Card>
             </View>
             <Button title="+ New verification request" onPress={() => navigation.navigate('NewRequest')} style={{ marginTop: 14 }} />
-            <ErrorText>{error}</ErrorText>
+            {error ? (
+              <View>
+                <ErrorText>Couldn’t load requests: {error}</ErrorText>
+                <Button title="Retry" variant="outline" onPress={load} />
+              </View>
+            ) : null}
           </View>
         }
         ListEmptyComponent={loading ? undefined : <Muted>No requests yet.</Muted>}

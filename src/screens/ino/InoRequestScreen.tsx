@@ -29,7 +29,13 @@ export default function InoRequestScreen({ route }: Props) {
   const [note, setNote] = useState('');
 
   if (loading && !request) return <Loading />;
-  if (!request) return <Screen><ErrorText>{error || 'Not found'}</ErrorText></Screen>;
+  if (!request)
+    return (
+      <Screen>
+        <ErrorText>{error ? `Couldn’t load this request: ${error}` : 'Request not found.'}</ErrorText>
+        <Button title="Retry" variant="outline" onPress={reload} />
+      </Screen>
+    );
 
   const open = ['pending', 'under_review'].includes(request.status);
 
